@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Accident sur la Lune - NASA</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --brand-blue: #2E6CA4;
+        }
+        .bg-brand { background-color: var(--brand-blue); }
+        .text-brand { color: var(--brand-blue); }
+        .border-brand { border-color: var(--brand-blue); }
+        
+        /* Styles pour améliorer le glisser-déposer tactile */
+        .sortable-item {
+            touch-action: none; /* Empêche le défilement de la page pendant le glissement */
+            user-select: none;
+            transition: transform 0.1s ease, box-shadow 0.1s ease;
+        }
+        .sortable-item.dragging {
+            opacity: 0.6;
+            background-color: #e2e8f0;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            transform: scale(1.02);
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-900 font-sans min-h-screen flex flex-col items-center justify-between p-4">
+
+    <div id="screen-welcome" class="w-full max-w-md bg-white rounded-2xl shadow-xl p-6 text-center space-y-6">
+        <div class="space-y-4">
+            <div class="flex justify-center items-center">
+                <img src="logo-sylp.jpg" alt="Logo SYLP" class="h-16 object-contain rounded-lg">
+            </div>
+            <h1 class="text-2xl font-bold text-gray-800">Accident sur la Lune</h1>
+            <div class="w-full bg-black rounded-xl overflow-hidden shadow-md flex items-center justify-center">
+                <img src="lune.jpg" alt="Mission Lune" class="w-full h-auto max-h-64 object-contain">
+            </div>
+        </div>
+        
+        <p class="text-sm text-gray-600 text-justify leading-relaxed">
+            Votre vaisseau spatial s'est crashé à 320 km du point de rendez-vous sur la face éclairée de la Lune. Vous devez choisir parmi les 15 objets rescapés ceux qui sont les plus indispensables à votre survie. Classez-les du plus important (1) au moins important (15).
+        </p>
+
+        <div id="already-submitted-msg" class="hidden p-3 bg-red-100 text-red-700 text-sm rounded-xl font-medium">
+            ⚠️ Vous avez déjà validé votre réponse sur ce terminal.
+        </div>
+
+        <button id="btn-start" class="w-full bg-brand text-white font-bold py-3 px-6 rounded-xl transition transform active:scale-95 shadow-md">
+            Commencer le classement
+        </button>
+
+        <div class="pt-4 border-t border-gray-200">
+            <button id="btn-reset" class="text-xs text-gray-400 hover:text-gray-600 underline">
+                Zone Formateur (Réinitialiser)
+            </button>
+        </div>
+    </div>
+
+    <div id="screen-game" class="hidden w-full max-w-md bg-white rounded-2xl shadow-xl p-6 space-y-4">
+        <div class="text-center">
+            <h2 class="text-xl font-bold">Votre Classement</h2>
+            <p class="text-xs text-gray-500">Glissez-déposez les lignes ou utilisez les flèches ▲ ▼.</p>
+        </div>
+
+        <div id="items-list" class="space-y-2 max-h-[60vh] overflow-y-auto pr-1 select-none">
+            </div>
+
+        <button id="btn-validate" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-6 rounded-xl transition transform active:scale-95 shadow-md mt-4">
+            VALIDER MA RÉPONSE
+        </button>
+    </div>
+
+    <div id="screen-results" class="hidden w-full max-w-md bg-white rounded-2xl shadow-xl p-6 text-center space-y-6">
+        <div class="space-y-4">
+            <div class="flex justify-center items-center">
+                <img src="logo-sylp.jpg" alt="Logo SYLP" class="h-16 object-contain rounded-lg">
+            </div>
+            <h2 class="text-2xl font-bold text-gray-800">Résultat Final</h2>
+            <div class="w-full bg-black rounded-xl overflow-hidden shadow-md flex items-center justify-center">
+                <img src="lune.jpg" alt="Mission Lune" class="w-full h-auto max-h-48 object-contain">
+            </div>
+        </div>
+        
+        <div class="bg-gray-50 border border-gray-200 rounded-2xl p-6">
+            <p class="text-sm text-gray-500 uppercase tracking-wide font-semibold">Votre score de divergence</p>
+            <p id="score-display" class="text-5xl font-black text-brand my-2">0</p>
+            <p class="text-xs text-gray-500 italic">Plus le score est proche de 0, plus votre logique est proche de celle des experts de la NASA.</p>
+        </div>
+
+        <div class="text-left space-y-2">
+            <h3 class="font-bold text-sm text-gray-700">Barème de performance :</h3>
+            <ul class="text-xs text-gray-600 space-y-1 bg-gray-50 p-3 rounded-xl">
+                <li>• <strong>0 à 25 :</strong> Excellent ! Vous êtes un parfait astronaute.</li>
+                <li>• <strong>26 à 50 :</strong> Bon score. Vous devriez survivre.</li>
+                <li>• <strong>51 à 75 :</strong> Médiocre. La déshydratation vous guette.</li>
+                <li>• <strong>76+ :</strong> Perdu dans l'espace...</li>
+            </ul>
+        </div>
+        
+        <p class="text-xs text-gray-400">Merci d'avoir participé. Votre réponse est enregistrée.</p>
+
+        <div class="pt-2 border-t border-gray-200">
+            <button id="btn-reset-result" class="text-xs text-gray-400 hover:text-gray-600 underline">
+                Zone Formateur (Réinitialiser)
+            </button>
+        </div>
+    </div>
+
+    <footer class="text-[10px] text-gray-400 mt-4">
+        Application optimisée pour Smartphone — NASA Survival Exercise
+    </footer>
+
+    <script>
+        // CONFIGURATION DU FORMATEUR (Format jjmmaa sans les tirets)
+        const CODE_FORMATEUR = "251280"; 
+
+        // Les 15 objets officiels de la NASA avec leur classement réel
+        const nasaItems = [
+            { id: 1, name: "2 réservoirs de 50kg d'oxygène", nasaRank: 1 },
+            { id: 2, name: "20 litres d'eau", nasaRank: 2 },
+            { id: 3, name: "Une carte stellaire (constellations de la Lune)", nasaRank: 3 },
+            { id: 4, name: "Aliment concentré", nasaRank: 4 },
+            { id: 5, name: "Émetteur-récepteur FM solaire", nasaRank: 5 },
+            { id: 6, name: "Corde en nylon de 15 mètres", nasaRank: 6 },
+            { id: 7, name: "Trousse de premiers secours (seringues)", nasaRank: 7 },
+            { id: 8, name: "Parachute en soie", nasaRank: 8 },
+            { id: 9, name: "Canot de sauvetage autogonflable", nasaRank: 9 },
+            { id: 10, name: "Fusées de détresse", nasaRank: 10 },
+            { id: 11, name: "Deux pistolets de calibre .45", nasaRank: 11 },
+            { id: 12, name: "Un carton de lait en poudre", nasaRank: 12 },
+            { id: 13, name: "Appareil de chauffage portatif", nasaRank: 13 },
+            { id: 14, name: "Compas magnétique", nasaRank: 14 },
+            { id: 15, name: "Boîte d'allumettes", nasaRank: 15 }
+        ];
+
+        // Mélange initial des objets pour le joueur
+        let userItems = [...nasaItems].sort(() => Math.random() - 0.5);
+
+        // Sélection des éléments DOM
+        const screenWelcome = document.getElementById('screen-welcome');
+        const screenGame = document.getElementById('screen-game');
+        const screenResults = document.getElementById('screen-results');
+        const itemsListContainer = document.getElementById('items-list');
+        const btnStart = document.getElementById('btn-start');
+        const btnValidate = document.getElementById('btn-validate');
+        const btnReset = document.getElementById('btn-reset');
+        const btnResetResult = document.getElementById('btn-reset-result');
+        const scoreDisplay = document.getElementById('score-display');
+        const alreadySubmittedMsg = document.getElementById('already-submitted-msg');
+
+        // Vérification de sécurité : Le terminal a-t-il déjà répondu ?
+        function checkIfAlreadyAnswered() {
+            if (localStorage.getItem('nasa_game_submitted') === 'true') {
+                btnStart.disabled = true;
+                btnStart.classList.add('opacity-50', 'cursor-not-allowed');
+                alreadySubmittedMsg.classList.remove('hidden');
+                return true;
+            }
+            return false;
+        }
+
+        // Rendu de la liste ordonnée avec support natif HTML5 Drag & Drop et tactile standardisé
+        function renderList() {
+            itemsListContainer.innerHTML = '';
+            userItems.forEach((item, index) => {
+                const itemRow = document.createElement('div');
+                itemRow.className = "sortable-item flex items-center justify-between bg-gray-50 border border-gray-200 p-3 rounded-xl shadow-sm space-x-2 cursor-grab active:cursor-grabbing";
+                itemRow.setAttribute('draggable', 'true');
+                itemRow.setAttribute('data-index', index);
+                
+                itemRow.innerHTML = `
+                    <div class="flex items-center space-x-3 flex-1 min-w-0 pointer-events-none">
+                        <span class="bg-brand text-white font-bold rounded-lg text-xs w-6 h-6 flex items-center justify-center shrink-0">
+                            ${index + 1}
+                        </span>
+                        <p class="text-xs font-medium text-gray-700 truncate">${item.name}</p>
+                    </div>
+                    <div class="flex space-x-1 shrink-0">
+                        <button onclick="event.stopPropagation(); moveItem(${index}, -1)" class="p-2 bg-gray-200 hover:bg-gray-300 rounded-lg text-xs font-bold pointer-events-auto ${index === 0 ? 'opacity-30 pointer-events-none' : ''}">▲</button>
+                        <button onclick="event.stopPropagation(); moveItem(${index}, 1)" class="p-2 bg-gray-200 hover:bg-gray-300 rounded-lg text-xs font-bold pointer-events-auto ${index === userItems.length - 1 ? 'opacity-30 pointer-events-none' : ''}">▼</button>
+                    </div>
+                `;
+                
+                // Événements de Glisser-Déposer (Desktop & standard)
+                itemRow.addEventListener('dragstart', handleDragStart);
+                itemRow.addEventListener('dragover', handleDragOver);
+                itemRow.addEventListener('drop', handleDrop);
+                itemRow.addEventListener('dragend', handleDragEnd);
+                
+                // Événements Tactiles Mobiles combinés
+                itemRow.addEventListener('touchstart', handleTouchStart, { passive: false });
+                itemRow.addEventListener('touchmove', handleTouchMove, { passive: false });
+                itemRow.addEventListener('touchend', handleTouchEnd);
+
+                itemsListContainer.appendChild(itemRow);
+            });
+        }
+
+        // --- GESTION DRAG & DROP DESKTOP ---
+        let dragSrcIndex = null;
+        function handleDragStart(e) {
+            dragSrcIndex = this.getAttribute('data-index');
+            this.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+        }
+        function handleDragOver(e) {
+            if (e.preventDefault) e.preventDefault();
+            return false;
+        }
+        function handleDrop(e) {
+            e.stopPropagation();
+            const targetIndex = this.getAttribute('data-index');
+            if (dragSrcIndex !== null && dragSrcIndex !== targetIndex) {
+                reorderItems(parseInt(dragSrcIndex), parseInt(targetIndex));
+            }
+        }
+        function handleDragEnd() {
+            this.classList.remove('dragging');
+        }
+
+        // --- GESTION TACTILE MOBILE GLISSER-DÉPOSER ---
+        let touchStartIndex = null;
+        let activeTouchElement = null;
+
+        function handleTouchStart(e) {
+            const row = e.currentTarget;
+            touchStartIndex = parseInt(row.getAttribute('data-index'));
+            activeTouchElement = row;
+            row.classList.add('dragging');
+        }
+
+        function handleTouchMove(e) {
+            if (!activeTouchElement) return;
+            e.preventDefault(); // Empêche le défilement de l'écran pendant le mouvement
+            
+            const touch = e.touches[0];
+            const elementUnderTouch = document.elementFromPoint(touch.clientX, touch.clientY);
+            if (!elementUnderTouch) return;
+            
+            const targetRow = elementUnderTouch.closest('.sortable-item');
+            if (targetRow && targetRow !== activeTouchElement) {
+                const touchMoveIndex = parseInt(targetRow.getAttribute('data-index'));
+                if (touchStartIndex !== null && touchMoveIndex !== touchStartIndex) {
+                    reorderItems(touchStartIndex, touchMoveIndex);
+                    touchStartIndex = touchMoveIndex; 
+                    activeTouchElement = itemsListContainer.querySelector(`[data-index="${touchStartIndex}"]`);
+                    if (activeTouchElement) activeTouchElement.classList.add('dragging');
+                }
+            }
+        }
+
+        function handleTouchEnd(e) {
+            if (activeTouchElement) {
+                activeTouchElement.classList.remove('dragging');
+            }
+            touchStartIndex = null;
+            activeTouchElement = null;
+        }
+
+        // Fonction maîtresse de réorganisation du tableau
+        function reorderItems(fromIndex, toIndex) {
+            const itemToMove = userItems.splice(fromIndex, 1)[0];
+            userItems.splice(toIndex, 0, itemToMove);
+            renderList();
+        }
+
+        // Déplacement par bouton (Click/Tap flèche)
+        window.moveItem = function(index, direction) {
+            const targetIndex = index + direction;
+            if (targetIndex >= 0 && targetIndex < userItems.length) {
+                reorderItems(index, targetIndex);
+            }
+        };
+
+        // Navigation : Démarrer le jeu
+        btnStart.addEventListener('click', () => {
+            if (!checkIfAlreadyAnswered()) {
+                screenWelcome.classList.add('hidden');
+                screenGame.classList.remove('hidden');
+                renderList();
+            }
+        });
+
+        // Validation et calcul du score
+        btnValidate.addEventListener('click', () => {
+            localStorage.setItem('nasa_game_submitted', 'true');
+
+            let totalScore = 0;
+            userItems.forEach((item, currentIndex) => {
+                const userRank = currentIndex + 1;
+                const absoluteDiff = Math.abs(userRank - item.nasaRank);
+                totalScore += absoluteDiff;
+            });
+
+            scoreDisplay.textContent = totalScore;
+            screenGame.classList.add('hidden');
+            screenResults.classList.remove('hidden');
+        });
+
+        // Logique de réinitialisation commune
+        function handleReset() {
+            const inputCode = prompt("Le code est la date de naissance du formateur au format jj-mm-aa \n(Entrez les 6 chiffres sans les tirets) :");
+            
+            if (inputCode === CODE_FORMATEUR) {
+                localStorage.removeItem('nasa_game_submitted');
+                alert("Terminal réinitialisé avec succès !");
+                location.reload();
+            } else if (inputCode !== null) {
+                alert("Code erroné.");
+            }
+        }
+
+        btnReset.addEventListener('click', handleReset);
+        btnResetResult.addEventListener('click', handleReset);
+
+        // Vérification initiale au chargement
+        checkIfAlreadyAnswered();
+    </script>
+</body>
+</html>
