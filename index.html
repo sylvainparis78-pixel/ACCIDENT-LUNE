@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr text-gray-900">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Accident sur la Lune - NASA</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
@@ -11,19 +11,27 @@
         }
         .bg-brand { background-color: var(--brand-blue); }
         .text-brand { color: var(--brand-blue); }
-        .border-brand { border-color: var(--brand-blue); }
         
-        /* Styles pour améliorer le glisser-déposer tactile */
+        /* Contrecarrer de force le Dark Mode automatique des smartphones */
+        @media (prefers-color-scheme: dark) {
+            body { background-color: #f3f4f6 !important; color: #111827 !important; }
+            .bg-white { background-color: #ffffff !important; color: #111827 !important; }
+            .bg-gray-50 { background-color: #f9fafb !important; }
+            .text-gray-700 { color: #374151 !important; }
+            .text-gray-600 { color: #4b5563 !important; }
+            .text-gray-500 { color: #6b7280 !important; }
+        }
+
         .sortable-item {
-            touch-action: none; /* Empêche le défilement de la page pendant le glissement */
             user-select: none;
-            transition: transform 0.1s ease, box-shadow 0.1s ease;
+        }
+        /* La poignée seule bloque le défilement pour permettre le glissement */
+        .drag-handle {
+            touch-action: none;
         }
         .sortable-item.dragging {
-            opacity: 0.6;
-            background-color: #e2e8f0;
-            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
-            transform: scale(1.02);
+            opacity: 0.5;
+            background-color: #e5e7eb !important;
         }
     </style>
 </head>
@@ -62,10 +70,10 @@
     <div id="screen-game" class="hidden w-full max-w-md bg-white rounded-2xl shadow-xl p-6 space-y-4">
         <div class="text-center">
             <h2 class="text-xl font-bold">Votre Classement</h2>
-            <p class="text-xs text-gray-500">Glissez-déposez les lignes ou utilisez les flèches ▲ ▼.</p>
+            <p class="text-xs text-gray-500">Glissez via la poignée ☰ ou utilisez les flèches ▲ ▼.</p>
         </div>
 
-        <div id="items-list" class="space-y-2 max-h-[60vh] overflow-y-auto pr-1 select-none">
+        <div id="items-list" class="space-y-2 pr-1">
             </div>
 
         <button id="btn-validate" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-6 rounded-xl transition transform active:scale-95 shadow-md mt-4">
@@ -114,10 +122,9 @@
     </footer>
 
     <script>
-        // CONFIGURATION DU FORMATEUR (Format jjmmaa sans les tirets)
-        const CODE_FORMATEUR = "251280"; 
+        // CODE FORMATEUR CONFIGURÉ
+        const CODE_FORMATEUR = "061164"; 
 
-        // Les 15 objets officiels de la NASA avec leur classement réel
         const nasaItems = [
             { id: 1, name: "2 réservoirs de 50kg d'oxygène", nasaRank: 1 },
             { id: 2, name: "20 litres d'eau", nasaRank: 2 },
@@ -136,10 +143,8 @@
             { id: 15, name: "Boîte d'allumettes", nasaRank: 15 }
         ];
 
-        // Mélange initial des objets pour le joueur
         let userItems = [...nasaItems].sort(() => Math.random() - 0.5);
 
-        // Sélection des éléments DOM
         const screenWelcome = document.getElementById('screen-welcome');
         const screenGame = document.getElementById('screen-game');
         const screenResults = document.getElementById('screen-results');
@@ -151,7 +156,6 @@
         const scoreDisplay = document.getElementById('score-display');
         const alreadySubmittedMsg = document.getElementById('already-submitted-msg');
 
-        // Vérification de sécurité : Le terminal a-t-il déjà répondu ?
         function checkIfAlreadyAnswered() {
             if (localStorage.getItem('nasa_game_submitted') === 'true') {
                 btnStart.disabled = true;
@@ -162,54 +166,52 @@
             return false;
         }
 
-        // Rendu de la liste ordonnée avec support natif HTML5 Drag & Drop et tactile standardisé
         function renderList() {
             itemsListContainer.innerHTML = '';
             userItems.forEach((item, index) => {
                 const itemRow = document.createElement('div');
-                itemRow.className = "sortable-item flex items-center justify-between bg-gray-50 border border-gray-200 p-3 rounded-xl shadow-sm space-x-2 cursor-grab active:cursor-grabbing";
+                itemRow.className = "sortable-item flex items-center justify-between bg-gray-50 border border-gray-200 p-2 rounded-xl shadow-sm space-x-2";
                 itemRow.setAttribute('draggable', 'true');
                 itemRow.setAttribute('data-index', index);
                 
                 itemRow.innerHTML = `
-                    <div class="flex items-center space-x-3 flex-1 min-w-0 pointer-events-none">
+                    <div class="drag-handle text-gray-400 p-2 cursor-grab active:cursor-grabbing text-base select-none shrink-0">☰</div>
+                    <div class="flex items-center space-x-2 flex-1 min-w-0 pointer-events-none">
                         <span class="bg-brand text-white font-bold rounded-lg text-xs w-6 h-6 flex items-center justify-center shrink-0">
                             ${index + 1}
                         </span>
                         <p class="text-xs font-medium text-gray-700 truncate">${item.name}</p>
                     </div>
                     <div class="flex space-x-1 shrink-0">
-                        <button onclick="event.stopPropagation(); moveItem(${index}, -1)" class="p-2 bg-gray-200 hover:bg-gray-300 rounded-lg text-xs font-bold pointer-events-auto ${index === 0 ? 'opacity-30 pointer-events-none' : ''}">▲</button>
-                        <button onclick="event.stopPropagation(); moveItem(${index}, 1)" class="p-2 bg-gray-200 hover:bg-gray-300 rounded-lg text-xs font-bold pointer-events-auto ${index === userItems.length - 1 ? 'opacity-30 pointer-events-none' : ''}">▼</button>
+                        <button onclick="event.stopPropagation(); moveItem(${index}, -1)" class="p-2 bg-gray-200 hover:bg-gray-300 rounded-lg text-xs font-bold ${index === 0 ? 'opacity-30 pointer-events-none' : ''}">▲</button>
+                        <button onclick="event.stopPropagation(); moveItem(${index}, 1)" class="p-2 bg-gray-200 hover:bg-gray-300 rounded-lg text-xs font-bold ${index === userItems.length - 1 ? 'opacity-30 pointer-events-none' : ''}">▼</button>
                     </div>
                 `;
                 
-                // Événements de Glisser-Déposer (Desktop & standard)
+                // Drag & Drop Bureau
                 itemRow.addEventListener('dragstart', handleDragStart);
                 itemRow.addEventListener('dragover', handleDragOver);
                 itemRow.addEventListener('drop', handleDrop);
                 itemRow.addEventListener('dragend', handleDragEnd);
                 
-                // Événements Tactiles Mobiles combinés
-                itemRow.addEventListener('touchstart', handleTouchStart, { passive: false });
-                itemRow.addEventListener('touchmove', handleTouchMove, { passive: false });
-                itemRow.addEventListener('touchend', handleTouchEnd);
+                // Événements tactiles appliqués à la poignée ☰ uniquement
+                const handle = itemRow.querySelector('.drag-handle');
+                handle.addEventListener('touchstart', handleTouchStart, { passive: false });
+                handle.addEventListener('touchmove', handleTouchMove, { passive: false });
+                handle.addEventListener('touchend', handleTouchEnd);
 
                 itemsListContainer.appendChild(itemRow);
             });
         }
 
-        // --- GESTION DRAG & DROP DESKTOP ---
+        // DESKTOP DRAG
         let dragSrcIndex = null;
         function handleDragStart(e) {
             dragSrcIndex = this.getAttribute('data-index');
             this.classList.add('dragging');
             e.dataTransfer.effectAllowed = 'move';
         }
-        function handleDragOver(e) {
-            if (e.preventDefault) e.preventDefault();
-            return false;
-        }
+        function handleDragOver(e) { if (e.preventDefault) e.preventDefault(); return false; }
         function handleDrop(e) {
             e.stopPropagation();
             const targetIndex = this.getAttribute('data-index');
@@ -217,16 +219,14 @@
                 reorderItems(parseInt(dragSrcIndex), parseInt(targetIndex));
             }
         }
-        function handleDragEnd() {
-            this.classList.remove('dragging');
-        }
+        function handleDragEnd() { this.classList.remove('dragging'); }
 
-        // --- GESTION TACTILE MOBILE GLISSER-DÉPOSER ---
+        // MOBILE TACTILE VIA LA POIGNÉE
         let touchStartIndex = null;
         let activeTouchElement = null;
 
         function handleTouchStart(e) {
-            const row = e.currentTarget;
+            const row = e.currentTarget.closest('.sortable-item');
             touchStartIndex = parseInt(row.getAttribute('data-index'));
             activeTouchElement = row;
             row.classList.add('dragging');
@@ -234,7 +234,7 @@
 
         function handleTouchMove(e) {
             if (!activeTouchElement) return;
-            e.preventDefault(); // Empêche le défilement de l'écran pendant le mouvement
+            e.preventDefault(); // Bloque le défilement de la page uniquement quand on tient la poignée
             
             const touch = e.touches[0];
             const elementUnderTouch = document.elementFromPoint(touch.clientX, touch.clientY);
@@ -253,21 +253,17 @@
         }
 
         function handleTouchEnd(e) {
-            if (activeTouchElement) {
-                activeTouchElement.classList.remove('dragging');
-            }
+            if (activeTouchElement) activeTouchElement.classList.remove('dragging');
             touchStartIndex = null;
             activeTouchElement = null;
         }
 
-        // Fonction maîtresse de réorganisation du tableau
         function reorderItems(fromIndex, toIndex) {
             const itemToMove = userItems.splice(fromIndex, 1)[0];
             userItems.splice(toIndex, 0, itemToMove);
             renderList();
         }
 
-        // Déplacement par bouton (Click/Tap flèche)
         window.moveItem = function(index, direction) {
             const targetIndex = index + direction;
             if (targetIndex >= 0 && targetIndex < userItems.length) {
@@ -275,35 +271,29 @@
             }
         };
 
-        // Navigation : Démarrer le jeu
         btnStart.addEventListener('click', () => {
             if (!checkIfAlreadyAnswered()) {
                 screenWelcome.classList.add('hidden');
                 screenGame.classList.remove('hidden');
                 renderList();
+                window.scrollTo(0, 0);
             }
         });
 
-        // Validation et calcul du score
         btnValidate.addEventListener('click', () => {
             localStorage.setItem('nasa_game_submitted', 'true');
-
             let totalScore = 0;
             userItems.forEach((item, currentIndex) => {
-                const userRank = currentIndex + 1;
-                const absoluteDiff = Math.abs(userRank - item.nasaRank);
-                totalScore += absoluteDiff;
+                totalScore += Math.abs((currentIndex + 1) - item.nasaRank);
             });
-
             scoreDisplay.textContent = totalScore;
             screenGame.classList.add('hidden');
             screenResults.classList.remove('hidden');
+            window.scrollTo(0, 0);
         });
 
-        // Logique de réinitialisation commune
         function handleReset() {
-            const inputCode = prompt("Le code est la date de naissance du formateur au format jj-mm-aa \n(Entrez les 6 chiffres sans les tirets) :");
-            
+            const inputCode = prompt("Le code est la date de naissance du formateur au format jj-mm-aa \n(Entrez les 6 chiffres) :");
             if (inputCode === CODE_FORMATEUR) {
                 localStorage.removeItem('nasa_game_submitted');
                 alert("Terminal réinitialisé avec succès !");
@@ -315,8 +305,6 @@
 
         btnReset.addEventListener('click', handleReset);
         btnResetResult.addEventListener('click', handleReset);
-
-        // Vérification initiale au chargement
         checkIfAlreadyAnswered();
     </script>
 </body>
